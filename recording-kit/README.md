@@ -5,7 +5,7 @@
 | `../input 1.zip` | Baseline project (bugs included). Extract it fresh before every take. |
 | `../input 1/` | The same baseline, browsable on GitHub. |
 | `../reference/` | **Reference GitHub patch** shown on camera: locking structures, `ReservationConfig`, `RetryPolicy` with three gaps, `LockingBenchmark` skeleton with three empty methods (see `reference/README.md`). |
-| `TRANSCRIPT.md` | Step-by-step script: **DO** / **SAY** / **EXPECT**, with the ✍️ T1–T8 code you type by hand and time checkpoints. |
+| `TRANSCRIPT.md` | Step-by-step script: **DO** / **SAY** / **EXPECT**, with the ✍️ T1–T8 code you type by hand, a 📍 file + line pointer before every SAY that talks about code, and time checkpoints. |
 | `expected-output/` | Real outputs from a dry run of every phase. |
 
 ## Time limit
