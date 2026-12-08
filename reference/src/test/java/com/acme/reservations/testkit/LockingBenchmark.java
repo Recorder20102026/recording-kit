@@ -1,10 +1,12 @@
 package com.acme.reservations.testkit;
 
-import com.acme.reservations.cluster.Cluster;
+import com.acme.reservations.cluster.*;
 import com.acme.reservations.config.ReservationConfig;
-import com.acme.reservations.domain.CreateReservationRequest;
+import com.acme.reservations.domain.*;
 
 import java.util.*;
+
+import static com.acme.reservations.testkit.Fixtures.*;
 
 /** Race / 20x burst harness for candidate locking strategies: ./scripts/benchmark.sh pessimistic fenced */
 public final class LockingBenchmark {
@@ -42,5 +44,35 @@ public final class LockingBenchmark {
         System.out.println("RESULT: accepted=" + accepted + "  rejected=" + rejected);
     }
 
-    // Written in the service itself: overlapRace (cross-pod overlap race), burst (20x burst), checkConstraints.
+    /** A fresh 3-pod cluster for one strategy (Fixtures.cluster caches the config file once per JVM). */
+    static Cluster cluster(ReservationConfig config) {
+        return Cluster.start(config, Constraints.NODES)
+                .withResource(Resource.active(HOT_COURT, "Centre Court", 4_000))
+                .withResource(Resource.active(OTHER_COURT, "Court 2", 3_000));
+    }
+
+    /** Request i goes to pod i % pods, like the load balancer's round robin, so every race crosses pods. */
+    static List<LoadRunner.Submission> roundRobin(Cluster cluster, List<CreateReservationRequest> requests) {
+        List<LoadRunner.Submission> submissions = new ArrayList<>();
+        for (int i = 0; i < requests.size(); i++) {
+            ServiceNode node = cluster.node(i % cluster.nodes().size());
+            submissions.add(new LoadRunner.Submission(requests.get(i), node.name(), node.controller()::postReservation));
+        }
+        return submissions;
+    }
+
+    /** Cross-pod overlap race, RACE_ROUNDS rounds on a fresh cluster each. */
+    static void overlapRace(ReservationConfig config, Verdict verdict) {
+        // TODO(service): race workload + double-booking counter
+    }
+
+    /** 20x hot-slot burst, BURST_ROUNDS measured rounds; round 0 is a JIT warm-up. */
+    static void burst(ReservationConfig config, Verdict verdict) {
+        // TODO(service): burst loop
+    }
+
+    /** One assertion per hard constraint in Constraints.java. */
+    static void checkConstraints(RunReport r, Verdict verdict) {
+        // TODO(service): constraint assertions
+    }
 }

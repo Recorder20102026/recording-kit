@@ -3,47 +3,47 @@
 ▶ strategy: configured
       ✘ overlap race: rounds with a double booking                     expected 0, got 10
       ┌─ 20x burst, round 1
-      │ responses    201=17  200(replay)=0  409=113  4xx=0  503=0  500=0   conflict rate 86.9%
-      │ correctness  double bookings=5   unjustified 409s=0
+      │ responses    201=16  200(replay)=0  409=114  4xx=0  503=0  500=0   conflict rate 87.7%
+      │ correctness  double bookings=2   unjustified 409s=0
       │ side effects orphanHolds=0 duplicateHolds=0 missingHolds=0 orphanEvents=0 duplicateEvents=0 missingEvents=0
       │ retries      attempts=130  retries=0  max attempts/request=1  amplification=1.00x
-      │ db locks     contended waits=8  lock timeouts=0  max wait=3.9 ms  p99 wait=3.9 ms
-      │ latency      p50=69.1 ms  p99=108.6 ms  max=109.8 ms   wall=111 ms
+      │ db locks     contended waits=6  lock timeouts=0  max wait=2.6 ms  p99 wait=2.6 ms
+      │ latency      p50=60.5 ms  p99=98.1 ms  max=99.3 ms   wall=100 ms
       └─
-      ✘ double bookings                                                expected 0, got 5
+      ✘ double bookings                                                expected 0, got 2
       ✔ HTTP 500 responses                                             expected 0, got 0
       ✔ HTTP 503 responses                                             expected 0, got 0
-      ✔ max single lock wait                                           3.89 ms (limit 52.00 ms)
+      ✔ max single lock wait                                           2.57 ms (limit 52.00 ms)
       ✔ lock_timeout aborts per request                                0.00 (limit 0.10)
       ✔ max attempts per request <= 3                                  got 1
       ✔ retry amplification                                            1.00x (limit 1.10x)
       ┌─ 20x burst, round 2
-      │ responses    201=17  200(replay)=0  409=113  4xx=0  503=0  500=0   conflict rate 86.9%
-      │ correctness  double bookings=5   unjustified 409s=0
-      │ side effects orphanHolds=0 duplicateHolds=0 missingHolds=0 orphanEvents=0 duplicateEvents=0 missingEvents=0
-      │ retries      attempts=130  retries=0  max attempts/request=1  amplification=1.00x
-      │ db locks     contended waits=7  lock timeouts=0  max wait=3.3 ms  p99 wait=3.3 ms
-      │ latency      p50=62.4 ms  p99=99.5 ms  max=100.2 ms   wall=101 ms
-      └─
-      ✘ double bookings                                                expected 0, got 5
-      ✔ HTTP 500 responses                                             expected 0, got 0
-      ✔ HTTP 503 responses                                             expected 0, got 0
-      ✔ max single lock wait                                           3.26 ms (limit 52.00 ms)
-      ✔ lock_timeout aborts per request                                0.00 (limit 0.10)
-      ✔ max attempts per request <= 3                                  got 1
-      ✔ retry amplification                                            1.00x (limit 1.10x)
-      ┌─ 20x burst, round 3
-      │ responses    201=15  200(replay)=0  409=115  4xx=0  503=0  500=0   conflict rate 88.5%
+      │ responses    201=16  200(replay)=0  409=114  4xx=0  503=0  500=0   conflict rate 87.7%
       │ correctness  double bookings=3   unjustified 409s=0
       │ side effects orphanHolds=0 duplicateHolds=0 missingHolds=0 orphanEvents=0 duplicateEvents=0 missingEvents=0
       │ retries      attempts=130  retries=0  max attempts/request=1  amplification=1.00x
-      │ db locks     contended waits=4  lock timeouts=0  max wait=3.3 ms  p99 wait=3.3 ms
-      │ latency      p50=53.7 ms  p99=103.6 ms  max=114.1 ms   wall=115 ms
+      │ db locks     contended waits=2  lock timeouts=0  max wait=1.8 ms  p99 wait=1.8 ms
+      │ latency      p50=58.2 ms  p99=96.9 ms  max=98.1 ms   wall=99 ms
       └─
       ✘ double bookings                                                expected 0, got 3
       ✔ HTTP 500 responses                                             expected 0, got 0
       ✔ HTTP 503 responses                                             expected 0, got 0
-      ✔ max single lock wait                                           3.26 ms (limit 52.00 ms)
+      ✔ max single lock wait                                           1.84 ms (limit 52.00 ms)
+      ✔ lock_timeout aborts per request                                0.00 (limit 0.10)
+      ✔ max attempts per request <= 3                                  got 1
+      ✔ retry amplification                                            1.00x (limit 1.10x)
+      ┌─ 20x burst, round 3
+      │ responses    201=16  200(replay)=0  409=114  4xx=0  503=0  500=0   conflict rate 87.7%
+      │ correctness  double bookings=4   unjustified 409s=0
+      │ side effects orphanHolds=0 duplicateHolds=0 missingHolds=0 orphanEvents=0 duplicateEvents=0 missingEvents=0
+      │ retries      attempts=130  retries=0  max attempts/request=1  amplification=1.00x
+      │ db locks     contended waits=5  lock timeouts=0  max wait=3.1 ms  p99 wait=3.1 ms
+      │ latency      p50=58.8 ms  p99=95.6 ms  max=105.1 ms   wall=106 ms
+      └─
+      ✘ double bookings                                                expected 0, got 4
+      ✔ HTTP 500 responses                                             expected 0, got 0
+      ✔ HTTP 503 responses                                             expected 0, got 0
+      ✔ max single lock wait                                           3.12 ms (limit 52.00 ms)
       ✔ lock_timeout aborts per request                                0.00 (limit 0.10)
       ✔ max attempts per request <= 3                                  got 1
       ✔ retry amplification                                            1.00x (limit 1.10x)

@@ -4,8 +4,9 @@ Platform reference for overlapping-interval double bookings in a multi-pod servi
 `lock_timeout = 50ms`. It holds the larger reusable blocks, at the same paths as in the service. The
 service-specific parts are **not** included and are written in the service itself:
 
-* the harness workloads and assertions (`LockingBenchmark.overlapRace`, `burst`, `checkConstraints`), on top
-  of the service's existing `testkit`;
+* the harness methods `LockingBenchmark.overlapRace`, `burst` and `checkConstraints` (empty in the skeleton);
+* three lines of `RetryPolicy`, marked `TODO(service)`: `HARD_MAX_RETRIES`, the 503 + Retry-After return when
+  the budget is spent, and the full-jitter sleep;
 * the retry / timeout values in `config/reservation.properties`;
 * the integration in `ServiceNode`, and the overlap predicate in `SlotAvailabilityChecker`.
 
@@ -24,9 +25,9 @@ patch -p1 < reference.patch     # from the service root
 | `src/main/java/.../service/SlotBucketFence.java` | **Candidate 2 (fenced):** upsert + lock only the time buckets the interval touches, sorted, early stop; version-guarded claim (fencing token) | new |
 | `src/main/java/.../persistence/SlotBucket.java` | `slot_bucket` row: version (fencing token) + occupants | new |
 | `src/main/java/.../persistence/Schema.java` | `+ SLOT_BUCKETS` table | changed |
-| `src/main/java/.../service/RetryPolicy.java` | Bounded retry: only `55P03` / transient errors (never a 409), hard cap of 2 retries, full-jitter backoff, 503 + Retry-After when the budget is spent | changed |
+| `src/main/java/.../service/RetryPolicy.java` | Bounded retry: only `55P03` / transient errors (never a 409), clamp to a hard cap, backoff window. **Gaps** (`TODO(service)`): the cap value, the 503 + Retry-After return, the jitter sleep | changed |
 | `src/main/java/.../config/ReservationConfig.java` | Keys `reservation.locking.strategy`, `retry.backoff.base.ms`, `retry.backoff.max.ms`, `retry.client.retry-after.ms`, `slot.bucket.minutes`; JVM-local lock flag removed | changed |
-| `src/test/java/.../testkit/LockingBenchmark.java` | Harness skeleton: `main` runs each strategy and prints ACCEPT / REJECT; the service adds `overlapRace`, `burst`, `checkConstraints` | new |
+| `src/test/java/.../testkit/LockingBenchmark.java` | Harness skeleton: `main` runs each strategy and prints ACCEPT / REJECT; `cluster` (fresh 3-pod cluster per config) and `roundRobin` (request i to pod i % n); `overlapRace`, `burst`, `checkConstraints` are empty for the service to write | new |
 | `src/main/java/.../service/ReservationService.java` | Create path driven by a `LockingStrategy`: idempotent id, lock-free fast path, strategy lease, conditional insert, outbox for side effects. Calls `retryPolicy.execute(attempt, onRetry)` | changed |
 | `docs/adr/ADR-007-reservation-locking.md` | Decision record template with the measured comparison | new |
 

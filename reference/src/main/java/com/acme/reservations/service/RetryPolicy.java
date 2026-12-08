@@ -12,8 +12,8 @@ import java.util.function.IntFunction;
 /** Bounded retry for the reservation write path (ADR-007). */
 public final class RetryPolicy {
 
-    /** SRE retry budget: at most 2 retries, whatever reservation.properties says. */
-    public static final int HARD_MAX_RETRIES = 2;
+    /** SRE retry budget, a cap in code that reservation.properties cannot raise. */
+    // TODO(service): HARD_MAX_RETRIES
 
     private final int maxRetries;
     private final Duration baseBackoff;
@@ -42,7 +42,7 @@ public final class RetryPolicy {
                 return attempt.apply(n);
             } catch (LockWaitTimeoutException | TransientDbException e) {
                 if (n > maxRetries) {
-                    return new ReservationResult.Busy("LOCK_CONTENTION: " + e.getMessage(), clientRetryAfter, n);
+                    throw new UnsupportedOperationException("TODO(service): 503 + Retry-After when the budget is spent");
                 }
                 onRetry.run();
                 backoff(n);
@@ -53,7 +53,7 @@ public final class RetryPolicy {
     /** Full jitter: sleep a random time in [0, min(max, base * 2^(n-1))], so contenders don't return in lock-step. */
     private void backoff(int attemptsSoFar) {
         long capMicros = Math.min(maxBackoff.toNanos() / 1_000, (baseBackoff.toNanos() / 1_000) << (attemptsSoFar - 1));
-        Latency.parkMicros(ThreadLocalRandom.current().nextLong(capMicros + 1));
+        throw new UnsupportedOperationException("TODO(service): full-jitter sleep");
     }
 
     public int maxRetries() {

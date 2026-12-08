@@ -527,8 +527,8 @@
 +/** Bounded retry for the reservation write path (ADR-007). */
  public final class RetryPolicy {
  
-+    /** SRE retry budget: at most 2 retries, whatever reservation.properties says. */
-+    public static final int HARD_MAX_RETRIES = 2;
++    /** SRE retry budget, a cap in code that reservation.properties cannot raise. */
++    // TODO(service): HARD_MAX_RETRIES
 +
      private final int maxRetries;
 -    private final Duration backoff;
@@ -565,7 +565,7 @@
 +                return attempt.apply(n);
 +            } catch (LockWaitTimeoutException | TransientDbException e) {
 +                if (n > maxRetries) {
-+                    return new ReservationResult.Busy("LOCK_CONTENTION: " + e.getMessage(), clientRetryAfter, n);
++                    throw new UnsupportedOperationException("TODO(service): 503 + Retry-After when the budget is spent");
 +                }
 +                onRetry.run();
 +                backoff(n);
@@ -578,7 +578,7 @@
 +    /** Full jitter: sleep a random time in [0, min(max, base * 2^(n-1))], so contenders don't return in lock-step. */
 +    private void backoff(int attemptsSoFar) {
 +        long capMicros = Math.min(maxBackoff.toNanos() / 1_000, (baseBackoff.toNanos() / 1_000) << (attemptsSoFar - 1));
-+        Latency.parkMicros(ThreadLocalRandom.current().nextLong(capMicros + 1));
++        throw new UnsupportedOperationException("TODO(service): full-jitter sleep");
      }
  
      public int maxRetries() {
@@ -619,14 +619,16 @@
      public DbConfig dbConfig() {
 --- /dev/null
 +++ b/src/test/java/com/acme/reservations/testkit/LockingBenchmark.java
-@@ -0,0 +1,46 @@
+@@ -0,0 +1,78 @@
 +package com.acme.reservations.testkit;
 +
-+import com.acme.reservations.cluster.Cluster;
++import com.acme.reservations.cluster.*;
 +import com.acme.reservations.config.ReservationConfig;
-+import com.acme.reservations.domain.CreateReservationRequest;
++import com.acme.reservations.domain.*;
 +
 +import java.util.*;
++
++import static com.acme.reservations.testkit.Fixtures.*;
 +
 +/** Race / 20x burst harness for candidate locking strategies: ./scripts/benchmark.sh pessimistic fenced */
 +public final class LockingBenchmark {
@@ -664,7 +666,37 @@
 +        System.out.println("RESULT: accepted=" + accepted + "  rejected=" + rejected);
 +    }
 +
-+    // Written in the service itself: overlapRace (cross-pod overlap race), burst (20x burst), checkConstraints.
++    /** A fresh 3-pod cluster for one strategy (Fixtures.cluster caches the config file once per JVM). */
++    static Cluster cluster(ReservationConfig config) {
++        return Cluster.start(config, Constraints.NODES)
++                .withResource(Resource.active(HOT_COURT, "Centre Court", 4_000))
++                .withResource(Resource.active(OTHER_COURT, "Court 2", 3_000));
++    }
++
++    /** Request i goes to pod i % pods, like the load balancer's round robin, so every race crosses pods. */
++    static List<LoadRunner.Submission> roundRobin(Cluster cluster, List<CreateReservationRequest> requests) {
++        List<LoadRunner.Submission> submissions = new ArrayList<>();
++        for (int i = 0; i < requests.size(); i++) {
++            ServiceNode node = cluster.node(i % cluster.nodes().size());
++            submissions.add(new LoadRunner.Submission(requests.get(i), node.name(), node.controller()::postReservation));
++        }
++        return submissions;
++    }
++
++    /** Cross-pod overlap race, RACE_ROUNDS rounds on a fresh cluster each. */
++    static void overlapRace(ReservationConfig config, Verdict verdict) {
++        // TODO(service): race workload + double-booking counter
++    }
++
++    /** 20x hot-slot burst, BURST_ROUNDS measured rounds; round 0 is a JIT warm-up. */
++    static void burst(ReservationConfig config, Verdict verdict) {
++        // TODO(service): burst loop
++    }
++
++    /** One assertion per hard constraint in Constraints.java. */
++    static void checkConstraints(RunReport r, Verdict verdict) {
++        // TODO(service): constraint assertions
++    }
 +}
 --- /dev/null
 +++ b/docs/adr/ADR-007-reservation-locking.md
@@ -699,11 +731,11 @@
 +
 +| Candidate | Double bookings | Lock-timeout aborts | Max lock wait | Max attempts | Amplification | p99 latency | Verdict |
 +|---|---|---|---|---|---|---|---|
-+| `pessimistic`: `SELECT ... FOR UPDATE` on the parent resource row | 0 | **~70-90 per round (~0.55-0.7 per request)** | ~50.3 ms | 2 | **~1.55-1.7x** | ~57-63 ms | rejected |
-+| `fenced`: slot-bucket locks + version-guarded claim | 0 | 0 | ~10-40 ms | 1 | 1.00x | ~19-40 ms | **accepted** |
++| `pessimistic`: `SELECT ... FOR UPDATE` on the parent resource row | 0 | **~65-95 per round (~0.5-0.7 per request)** | ~50.3 ms | 2 | **~1.5-1.7x** | ~57-66 ms | rejected |
++| `fenced`: slot-bucket locks + version-guarded claim | 0 | 0 | ~10-40 ms | 1 | 1.00x | ~13-40 ms | **accepted** |
 +
 +* **pessimistic** is correct (the parent row always exists, and it lives in the shared DB), but every booking
-+  of a court queues on one row, including cold slots nobody competes for. At 20x, 70-90 requests per round
++  of a court queues on one row, including cold slots nobody competes for. At 20x, 65-95 requests per round
 +  wait the full 50 ms, get `55P03`, and retry: up to 1.7x amplification against a 1.10x budget. With
 +  `reservation.locking.strategy=pessimistic`, `BurstContentionTest.lockWaitAndRetryBudget` fails for the same reason.
 +* **fenced** locks only the 15-minute buckets the interval touches. Overlapping intervals always share a bucket,
